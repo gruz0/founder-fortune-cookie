@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/gruz0/founder-fortune-cookie/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+
+### Features
+
+* add a favicon that shows what the app does ([#4](https://github.com/gruz0/founder-fortune-cookie/issues/4)) ([117a360](https://github.com/gruz0/founder-fortune-cookie/commit/117a360237350597e5158f509d14514cb1822508))
+
 ## [1.1.0](https://github.com/gruz0/founder-fortune-cookie/compare/v1.0.0...v1.1.0) (2026-12-15)
 
 
