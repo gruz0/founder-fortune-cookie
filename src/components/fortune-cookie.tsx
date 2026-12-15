@@ -4,7 +4,7 @@ import { trackEvent } from '../analytics'
 import { type DailyFortune, fortuneForDate, localDateStr, nextStreak } from '../lib/fortunes'
 import { APP_URL, CONSULTATION_URL } from '../lib/site'
 
-// ── Acid Lime Brutalism palette (shared with Post or No) ──────
+// ── Acid Lime Brutalism palette ──────────────────────────────
 // Canvas: ink (set in App). Accent: acid lime. Warn / "unlucky" / rare-cookie pop: hot amber.
 // Surfaces (cookie body + fortune slip): paper. Thick black borders, hard
 // offset shadows, sharp corners, zero gradients.
