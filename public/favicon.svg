@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Founder Fortune Cookie</title>
+  <rect width="64" height="64" rx="18" fill="#0B0F0A"/>
+  <polygon points="10,20 31,29 31,35 10,44" fill="#F5F3EA" stroke="#C6FF3A" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="54,20 33,29 33,35 54,44" fill="#F5F3EA" stroke="#C6FF3A" stroke-width="3" stroke-linejoin="round"/>
+</svg>

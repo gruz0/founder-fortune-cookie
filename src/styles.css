@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* The app is always ink-on-lime; keep the canvas dark under overscroll too. */
+html,
+body {
+  background-color: #0b0f0a;
+  color-scheme: dark;
+}
