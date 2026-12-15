@@ -1,16 +1,14 @@
-> Historical spec, written when this app lived inside alexkadyrov.com (Next.js, `/experiments/founder-fortune-cookie`). The app now lives in this repo as a Vite app, so file paths, registration steps and the OG image route below are out of date; the product description still holds.
-
 # Founder Fortune Cookie — PRD
 
-> Build-ready product spec. Drop this file into Claude Code and it has everything needed to ship the app end to end. Engine, content bank, file map, registration steps, and design are all specified inline.
+> Product spec: concept, engine, content banks, states and design.
 
 ---
 
 ## 1. TL;DR
 
-A daily ritual for founders and indie hackers. Every day, **everyone gets the same fortune** — deterministically seeded from the date, exactly like the Ramen Daily Challenge in this repo. You crack a brutalist fortune cookie, it splits open, and out comes one absurd-but-occasionally-wise **startup fortune**, a **lucky / unlucky metric** pairing, and one line of **deadpan advice**. Shareable card, then a "next fortune in HH:MM" countdown so you come back tomorrow.
+A daily ritual for founders and indie hackers. Every day, **everyone gets the same fortune**, deterministically seeded from the date. You crack a brutalist fortune cookie, it splits open, and out comes one absurd-but-occasionally-wise **startup fortune**, a **lucky / unlucky metric** pairing, and one line of **deadpan advice**. Shareable card, then a "next fortune in HH:MM:SS" countdown so you come back tomorrow.
 
-No backend. No LLM. A pure function of the date → a fixed bank → identical output for every visitor on the planet that day.
+No backend. No LLM. A pure function of the date → a fixed bank → identical output for every visitor with the same local date.
 
 One-liner: **Your startup horoscope. One fortune a day, the same one for everyone — crack it and find out what the algorithm has decided about your runway.**
 
@@ -22,11 +20,11 @@ One-liner: **Your startup horoscope. One fortune a day, the same one for everyon
 
 **The insight (this is the whole product).** A _shared daily_ fortune is categorically more viral than a random one. If everyone gets a different output, there's nothing to talk about. If everyone gets **the same** output, you get the Wordle dynamic: "did you get today's? 💀", screenshots that match, replies that pile onto one shared joke. The fortune becomes a tiny daily event the founder community can react to together.
 
-**Why daily return matters.** Most tiny tools are single-use — you try them once, screenshot, leave. The daily mechanic is the moat: it converts a one-off novelty into a habit with a built-in reason to come back (a _new_ shared fortune at midnight) and a built-in reason to share _again tomorrow_. Returning visitors are the metric that separates a brand from a gimmick. This repo already proved the pattern works with Ramen's Daily Challenge — reuse the muscle.
+**Why daily return matters.** Most tiny tools are single-use — you try them once, screenshot, leave. The daily mechanic is the moat: it converts a one-off novelty into a habit with a built-in reason to come back (a _new_ shared fortune at midnight) and a built-in reason to share _again tomorrow_.
 
-**Timing.** Build-in-public / founder Twitter/Threads/Bluesky culture is at peak appetite for short, funny, screenshot-native artifacts with a wink of self-awareness. A daily one reinforces the "tiny tools" brand (Post or No, Ramen, the Dubai calculators) on a recurring cadence rather than a one-time spike.
+**Timing.** Build-in-public / founder Twitter/Threads/Bluesky culture is at peak appetite for short, funny, screenshot-native artifacts with a wink of self-awareness. A daily one gives that a recurring cadence rather than a one-time spike.
 
-**Cost.** Effectively zero. Static content bank + deterministic seed = no API, no LLM tokens, no rate limits, no moderation queue, instant render, fully cacheable/static.
+**Cost.** Effectively zero. Static content bank + deterministic seed = no API, no LLM tokens, no rate limits, no moderation queue, instant render, fully static.
 
 ---
 
@@ -42,7 +40,7 @@ One-liner: **Your startup horoscope. One fortune a day, the same one for everyon
 ## 4. Core mechanic
 
 ```
-local/UTC date ─► dailyNumber(date) ─► seeded index ─► { fortune, metric, advice }
+local date ─► dailyNumber(date) + seeded indices ─► { fortune, metric, advice }
                                             │
                               [LOCKED COOKIE]  ── user taps "CRACK IT" ──►  [CRACKING anim ~1.2s]
                                             │
@@ -51,38 +49,31 @@ local/UTC date ─► dailyNumber(date) ─► seeded index ─► { fortune, me
                               "NEXT FORTUNE IN 14:22:07"  ── come back tomorrow ──►  new shared fortune
 ```
 
-1. On load, compute today's fortune number from the date (§9). Same number → same fortune for everyone.
+1. On load, compute today's fortune number and picks from the local date (§9). Same date → same fortune for everyone.
 2. Show a **locked, intact** brutalist fortune cookie with a single CTA: **CRACK IT**.
-3. Tap → ~1.2s **crack animation** (cookie splits, slip of paper slides out). Fully CSS-driven theater (mirrors the "analysis theater" beat from Post or No — make them wait a moment so the reveal feels earned).
-4. **Reveal**: the fortune (hero), the lucky/unlucky metric pairing, the one-line advice, a "Fortune #N · [date]" stamp, and share buttons.
-5. If they already cracked today (localStorage), skip straight to the revealed card on next visit — no re-crack, with an "Already opened today" note and the countdown.
+3. Tap → ~1.2s **crack animation** (cookie splits, slip of paper slides out). CSS-driven theater — a short wait so the reveal feels earned.
+4. **Reveal**: the fortune (hero), the lucky/unlucky metric pairing, the one-line advice, a "Fortune #N · date" stamp, and share buttons.
+5. If they already cracked today (localStorage), skip straight to the revealed card on next visit — no re-crack, with an "Already opened today" note.
 6. **Countdown** to the next fortune ("NEXT FORTUNE IN HH:MM:SS") makes the return explicit.
 
-The fortune is **locked to the date** — you cannot re-roll for a different one (that's the discipline that makes it shareable; re-rolling would destroy the "we all got the same one" dynamic). This is the deliberate opposite of Post or No's "Roll again."
+The fortune is **locked to the date** — you cannot re-roll for a different one. That's the discipline that makes it shareable; re-rolling would destroy the "we all got the same one" dynamic.
 
 ---
 
-## 5. Feature spec
+## 5. Features
 
-**MVP (ship this):**
-
-- Deterministic daily fortune (fortune + lucky/unlucky metric + advice), identical for all users that day.
-- Locked cookie → crack animation → reveal.
-- "Fortune #N · Mon DD, YYYY" stamp on the card.
-- Share to X + Threads (intent links, app URL + a teaser, NOT the fortune text — see §11 note).
+- Deterministic daily fortune (fortune + lucky/unlucky metric + advice), identical for everyone with the same local date.
+- Locked cookie → crack animation → reveal. Reduced-motion fallback (`prefers-reduced-motion`) skips the animation and fades straight to the card.
+- "Fortune #N · MON DD, YYYY" stamp above the cookie, and "Founder Fortune Cookie · #N · MON DD, YYYY" on the card.
+- Share to X and Threads (intent links), a "Share this" button (native share sheet, X intent fallback) and "Copy fortune" (§11).
 - "Already opened today" short-circuit via localStorage.
 - Live "next fortune in HH:MM:SS" countdown.
-- Bespoke OG card (§11).
-- Footer soft-CTA to a service page (§12).
+- **Streak counter** — "🔥 N-day streak" via localStorage only (record last-cracked date + count; increment if yesterday, reset after a gap). Shown on the card from day 2 and prefixed to the share text. No backend, no accounts.
+- **Rare "gold cookie"** — every 13th fortune (purely cosmetic, deterministic from N): amber shadow on the cookie and slip, and a "✦ RARE" mark next to the stamp. Collectible bait.
+- Static Open Graph image (§11).
+- Footer disclaimer and soft CTA to a consultation page (§12).
 
-**v1.1 (fast follows):**
-
-- **Streak counter** — "🔥 7-day streak" via localStorage only (record last-opened date + count; increment if yesterday, reset if a gap). No backend, no accounts. Surfaced small on the card; great re-share fuel.
-- "Copy fortune" button (copies the fortune text + app URL to clipboard).
-- Subtle daily-themed accent: every Nth fortune is a "rare gold cookie" (purely cosmetic, deterministic from N) — collectible bait, same logic as Ramen's "every 3rd daily is VC hard mode."
-- Reduced-motion fallback for the crack animation (`prefers-reduced-motion`).
-
-**Out of scope (don't build for v1):**
+**Out of scope:**
 
 - Any server/database/auth.
 - LLM-generated fortunes (would break the shared-daily guarantee and add cost; see §9).
@@ -93,55 +84,55 @@ The fortune is **locked to the date** — you cannot re-roll for a different one
 
 ## 6. UX & states
 
-State machine in `content.tsx` (`type View = 'locked' | 'cracking' | 'revealed'`):
+State machine in `src/components/fortune-cookie.tsx` (`type View = 'locked' | 'cracking' | 'revealed'`):
 
-| State                    | What's on screen                                                                                                                                                                                                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Locked**               | Big intact cookie graphic (CSS), the date + "Fortune #N", one CTA: **CRACK IT** (lime, hard shadow, hover-lift/active-press). Subtitle: "One fortune a day. Same one for everyone."                                                    |
-| **Cracking**             | ~1.2s: cookie halves rotate apart, a paper slip slides/unfurls from the gap, tiny crumb particles. CTA hidden. Optional one-beat label ("THE COOKIE KNOWS…"). CSS keyframes only — no JS animation loop.                               |
-| **Revealed**             | Paper-slip card: the **fortune** (hero, large), then `LUCKY: <metric>  ·  UNLUCKY: <metric>`, then the advice line in smaller type, then "FORTUNE #N · MON DD, YYYY". Below: Share to X / Threads, Copy. Footer: countdown + soft-CTA. |
-| **Already opened today** | On revisit (localStorage flag for today's `dailyNumber`), mount directly in `revealed` with the cookie pre-cracked and a small "ALREADY OPENED TODAY" chip; no crack animation replays.                                                |
-| **Countdown**            | "NEXT FORTUNE IN 14:22:07" ticking each second; at rollover, flips back to a fresh locked cookie (re-compute `dailyNumber`).                                                                                                           |
+| State                    | What's on screen                                                                                                                                                                                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Locked**               | Header "FOUNDER FORTUNE COOKIE" with the subtitle "One fortune a day. Same one for everyone.", the "Fortune #N · date" stamp, a big intact cookie, and one CTA: **CRACK IT** (lime, hard amber shadow, hover-lift/active-press).                                                     |
+| **Cracking**             | ~1.2s: cookie halves rotate apart, a paper slip slides up from the gap, tiny crumb particles. CTA hidden. One-beat label "THE COOKIE KNOWS…". CSS keyframes only — no JS animation loop.                                                                                           |
+| **Revealed**             | Paper-slip card: optional streak chip, the **fortune** (hero, large), then two labelled rows — **ON YOUR SIDE** `<lucky>` and **AGAINST YOU** `<unlucky>` — then a "▶ DO THIS TODAY" label over the advice, then "FOUNDER FORTUNE COOKIE · #N · MON DD, YYYY". Below: Share on X / Share on Threads, Share this, Copy fortune. |
+| **Already opened today** | On revisit (localStorage holds today's `dailyNumber`), mount directly in `revealed` with an "ALREADY OPENED TODAY" chip; no crack animation replays.                                                                                                                              |
+| **Countdown**            | "NEXT FORTUNE IN 14:22:07" below every state, ticking each second; at rollover, re-resolves today's fortune and flips back to a fresh locked cookie.                                                                                                                               |
 
 Notes:
 
-- Disable any "re-crack" — once revealed today, it stays revealed.
-- Mobile-first; the revealed card must be sharp and self-contained at 390px wide (the screenshot target). Headline wraps gracefully; one-line metric row may wrap to two — keep it centered. (Mirror the Post or No mobile lessons: avoid floating icons next to wrapping headlines, size the hero down on mobile.)
-- Hydration safety: the date is computed client-side, so render the cookie shell on the server and resolve the fortune/number in a `useEffect`-guarded client pass to avoid SSR/client date mismatch warnings.
+- No "re-crack" — once revealed today, it stays revealed.
+- Mobile-first; the revealed card must be sharp and self-contained at 390px wide (the screenshot target). The fortune wraps gracefully; each metric row may wrap — keep it centered.
+- The date is read from the visitor's clock right after mount, never at module load.
 
 ---
 
 ## 7. Visual identity
 
-**Decision: extend the house Acid Lime Brutalism with a "paper-slip + cookie" twist.** It must read as part of the family (Post or No, the OG cards) — same ink canvas, same hard shadows, same sharp corners — but the _fortune slip_ gets the signature paper surface so the reveal feels like a real fortune.
+**Acid Lime Brutalism with a "paper-slip + cookie" twist.** Ink canvas, hard shadows, sharp corners — but the _fortune slip_ gets a paper surface so the reveal feels like a real fortune.
 
-Palette (reuse exactly):
+Palette:
 
-- `INK #0B0F0A` (canvas), `LIME #C6FF3A` (primary accent), `AMBER #FF8A3D` (warn / "unlucky" / rare-cookie pop), `PAPER #F5F3EA` (the fortune slip + the cookie body).
-- Borders: `3px solid #000`. Shadows: hard `6px 6px 0` offsets (lime on paper surfaces, amber on lime elements — same rule as Post or No). `rounded-none` everywhere (fold into a `BORDER` constant `rounded-none border-[3px] border-black`). No gradients, no glass, no blur.
-- Type: heavy uppercase tracking-tight for headlines/CTAs; the **fortune text itself** is the one exception — set it in a slightly softer, larger weight (still bold) so it reads like a "real" fortune line, sentence case, not shouting. Mono for the "FORTUNE #N" stamp and the countdown digits (matches the Post or No stage/confidence mono treatment).
+- `INK #0B0F0A` (canvas), `LIME #C6FF3A` (primary accent), `AMBER #FF8A3D` (warn / "against you" / rare-cookie pop), `PAPER #F5F3EA` (the fortune slip + the cookie body).
+- Borders: `3px solid #000`. Shadows: hard `6px 6px 0` offsets (lime on paper surfaces, amber on the lime CTA). `rounded-none` everywhere (a `BORDER` constant `rounded-none border-[3px] border-black`). No gradients, no glass, no blur.
+- Type: heavy uppercase tracking-tight for headlines/CTAs; the **fortune text itself** is the one exception — set in a slightly softer, larger weight (still bold), sentence case, so it reads like a "real" fortune line, not shouting. Mono for the "FORTUNE #N" stamp and the countdown digits.
 
 Components:
 
-- **Cookie (locked):** a CSS-drawn fortune cookie — a `PAPER`-filled rounded-none "wedge" pinched in the middle (two trapezoids meeting), 3px black border, hard lime shadow. Don't over-engineer it; an iconic, blocky brutalist cookie beats a realistic one. A `lucide-react` `Cookie` icon at large size inside a bordered tile is an acceptable v1 shortcut — but a hand-built CSS cookie is the better screenshot.
-- **Crack animation (specify exactly):**
-  - Two halves: left/right (or top/bottom) wedge `<div>`s sharing the cookie. On `cracking`, animate `transform: translateX(±) rotate(±8deg)` over ~700ms `ease-out`, opacity drifting to ~0 at the end.
-  - **Slip:** a `PAPER` rectangle, `border-[3px] border-black`, starts `scaleY(0)` clipped behind the cookie, then over the back half of the timeline `translateY(up) scaleY(1)` and settles — like paper sliding out. ~500ms, delayed ~600ms.
-  - **Crumbs:** 4–6 tiny `AMBER`/`PAPER` squares with staggered `translate + fade` keyframes for 400ms. Optional, cheap, adds delight.
-  - Total ~1.2s, then set `view = 'revealed'`. Pure CSS keyframes + Tailwind arbitrary values; trigger by toggling a class. Honor `prefers-reduced-motion`: skip straight to revealed with a fast fade.
-- **Fortune slip (revealed):** `PAPER` card, 3px black border, hard lime shadow, slight `rotate(-1deg)` for that "it just fell out" brutalist tilt (echoes the rotated "POST IT." block in the Post or No OG). Black text. The metric row uses lime for LUCKY and amber for UNLUCKY.
-- **Rare "gold cookie" (v1.1):** when N hits the rare cadence, swap the cookie/slip accent shadow to AMBER and add a tiny "✦ RARE" chip. Deterministic, collectible.
-- **Buttons:** identical brutalist treatment to Post or No — `BORDER` + hard shadow + `transition-all hover:-translate-x-[3px] hover:-translate-y-[3px] hover:shadow-[10px_10px_0_0_#000] active:translate-x-[6px] active:translate-y-[6px] active:shadow-none`.
+- **Cookie (locked):** an SVG of two `PAPER` wedges (trapezoids) meeting at a center pinch, 3px black stroke, hard lime drop shadow (amber when rare). An iconic, blocky brutalist cookie beats a realistic one.
+- **Crack animation:**
+  - Two halves: each wedge animates `translateX(±46px) rotate(±9deg)` over 700ms `ease-out`, fading to 0.
+  - **Slip:** a `PAPER` rectangle with a 3px black border, starting at `scaleY(0)` and sliding up to `scaleY(1)` — like paper sliding out. 520ms, delayed 600ms.
+  - **Crumbs:** 6 tiny `AMBER`/`PAPER` squares with staggered `translate + fade` keyframes, 420ms each.
+  - Total ~1.2s, then `view = 'revealed'`. Pure CSS keyframes, triggered by state. With `prefers-reduced-motion`, skip straight to revealed with a fast fade.
+- **Fortune slip (revealed):** `PAPER` card, 3px black border, hard lime shadow (amber when rare), slight `rotate(-1deg)` for that "it just fell out" tilt. Black text. The ON YOUR SIDE chip is lime, AGAINST YOU is amber.
+- **Rare "gold cookie":** when N is a multiple of 13, the cookie and slip shadows switch to AMBER and a "✦ RARE" mark appears next to the stamp. Deterministic, collectible.
+- **Buttons:** `BORDER` + hard shadow + `transition-all hover:-translate-x-[3px] hover:-translate-y-[3px] hover:shadow-[10px_10px_0_0_#000] active:translate-x-[6px] active:translate-y-[6px] active:shadow-none`.
 
 ---
 
 ## 8. Content / copy bank (the heart of the app)
 
-Three independent banks. Each day's output = `{ fortune: FORTUNES[iF], lucky: METRICS[iL].lucky, unlucky: METRICS[iL].unlucky, advice: ADVICE[iA] }`, where the three indices are derived from the same daily seed via different channels (so a given day mixes-and-matches; see §9). Keep banks as plain TS arrays in `content.tsx` (or a colocated `fortunes.ts`).
+Three independent banks. Each day's output = `{ fortune: FORTUNES[iF], lucky: METRICS[iL].lucky, unlucky: METRICS[iL].unlucky, advice: ADVICE[iA] }`, where the three indices are derived from the same date via different channels (so a given day mixes-and-matches; see §9). The banks are plain TS arrays in `src/lib/fortunes.ts` and are **append-only** once live (§9).
 
 > Tone: ~60% absurd/deadpan, ~25% genuinely-useful-disguised-as-a-fortune, ~15% gently roasting. Never mean, never doom. PG-13 max. Founder-literate (runway, churn, PMF, term sheets, standups, the dreaded "quick call").
 
-### `FORTUNES` (aim 60+; ship at least these)
+### `FORTUNES` (65)
 
 1. A great pivot is just a mistake you got to before your investors did.
 2. The feature you're avoiding is the one your users actually want.
@@ -209,9 +200,9 @@ Three independent banks. Each day's output = `{ fortune: FORTUNES[iF], lucky: ME
 64. The metric that's up and to the right is the one you forgot to instrument honestly.
 65. Touch grass. The servers will alert you if it matters.
 
-### `METRICS` (lucky/unlucky pairings; aim 25+; deadpan)
+### `METRICS` (27 lucky/unlucky pairings; deadpan)
 
-Format on the card: `LUCKY: <lucky>` · `UNLUCKY: <unlucky>`.
+On the card, `lucky` is labelled **ON YOUR SIDE** and `unlucky` **AGAINST YOU**.
 
 1. lucky: DAU — unlucky: burn rate
 2. lucky: a reply from a cold email — unlucky: your CAC
@@ -241,7 +232,7 @@ Format on the card: `LUCKY: <lucky>` · `UNLUCKY: <unlucky>`.
 26. lucky: an honest cofounder — unlucky: an honest calendar
 27. lucky: code coverage on the path that matters — unlucky: coverage theater everywhere else
 
-### `ADVICE` (short kicker lines; aim 20+)
+### `ADVICE` (22 short kicker lines)
 
 1. Ship one thing before noon.
 2. Email a user. Don't pitch. Just ask.
@@ -270,27 +261,22 @@ Format on the card: `LUCKY: <lucky>` · `UNLUCKY: <unlucky>`.
 
 ## 9. The engine (deterministic daily seed)
 
-**Mirror the Ramen Daily Challenge exactly.** This repo already solved "one shared seeded run per day" in `src/app/games/ramen/engine.ts` — copy its primitives rather than inventing new ones:
+All in `src/lib/fortunes.ts`, with no React or DOM, so the tests exercise the exact code the page runs.
 
-- `hashString(str)` — FNV-1a 32-bit (`engine.ts:45`).
-- `mulberry32(a)` — seeded PRNG (`engine.ts:34`).
-- `dailyNumber(dateStr)` — days since a fixed epoch + 1 (`engine.ts:77`): `Math.floor((Date.parse(dateStr) - Date.parse(EPOCH)) / 86_400_000) + 1`.
-- Determinism is regression-tested by `scripts/ramen-daily-determinism.mjs` (run via `npm run ramen-daily-test`). **Add an equivalent test** for the cookie (see §15).
+- `hashString(str)` — FNV-1a 32-bit.
+- `dailyNumber(dateStr)` — days since a fixed epoch + 1: `Math.floor((Date.parse(dateStr) - Date.parse(EPOCH)) / 86_400_000) + 1`. `EPOCH = '2026-06-23'` is Fortune #1.
+- `pickIndex(dateStr, channel, len)` — `` hashString(`${dateStr}:${channel}`) % len ``.
 
-**Date string — pick the rollover model and document it:**
-
-- **Recommended: local date (Wordle-style), matching Ramen.** Compute `dateStr` as the user's **local** `YYYY-MM-DD`. The fortune refreshes at _local_ midnight, which is the right ritual feel ("a fresh fortune every morning") and is consistent with the existing daily game. Tradeoff: two users in different timezones can briefly hold different "today" fortunes — acceptable, and identical to how Wordle/Ramen behave.
-- **Alternative: UTC date**, if you want _every human on earth_ to see byte-identical output at the same instant (stronger "we all got the same one" guarantee, but the fortune flips at an arbitrary local hour for most users). Use `new Date().toISOString().slice(0,10)`.
-- **Decision for v1: local date.** It matches the repo's existing daily pattern and the "morning fortune" ritual. State this choice in code comments so it's not mistaken for a bug.
+**Date string: local date (Wordle-style).** `dateStr` is the user's **local** `YYYY-MM-DD`. The fortune refreshes at _local_ midnight, which is the right ritual feel ("a fresh fortune every morning"). Tradeoff: two users in different timezones can briefly hold different "today" fortunes — acceptable, and identical to how Wordle behaves.
 
 **Index derivation (mix-and-match across the three banks):**
 
 ```ts
-const EPOCH = '2026-07-01' // launch day = Fortune #1; set to the real ship date
+const EPOCH = '2026-06-23' // Fortune #1
 function localDateStr(d = new Date()): string {
-  const y = d.getFullYear(),
-    m = d.getMonth() + 1,
-    day = d.getDate()
+  const y = d.getFullYear()
+  const m = d.getMonth() + 1
+  const day = d.getDate()
   return `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 function dailyNumber(dateStr: string): number {
@@ -304,118 +290,100 @@ function pickIndex(dateStr: string, channel: string, len: number): number {
 const fortune = FORTUNES[pickIndex(dateStr, 'fortune', FORTUNES.length)]
 const metric = METRICS[pickIndex(dateStr, 'metric', METRICS.length)]
 const advice = ADVICE[pickIndex(dateStr, 'advice', ADVICE.length)]
-const isRare = dailyNumber(dateStr) % 13 === 0 // v1.1 "gold cookie", same rule for all
+const rare = dailyNumber(dateStr) % 13 === 0 // "gold cookie", same rule for all
 ```
 
-Why `hash(date:channel) % len` instead of `mulberry32`: for a single deterministic pick per channel per day, the FNV-1a hash modulo length is exact, dependency-free, and trivially testable. `mulberry32` is only needed when you consume a _stream_ of rolls (as Ramen does inside a run) — not needed here, but keep `hashString` from the same source so the determinism story is identical.
+Why `hash(date:channel) % len` instead of a seeded PRNG: for a single deterministic pick per channel per day, the FNV-1a hash modulo length is exact, dependency-free, and trivially testable. A PRNG is only needed when you consume a _stream_ of rolls.
+
+**Streak rule** (`nextStreak`): cracking again on the same day leaves the streak unchanged; cracking the day after the last recorded day adds 1; any gap (or no record) resets it to 1.
 
 **Pitfalls to avoid:**
 
-- Do **not** use `Math.random()` or unseeded `Date.now()` for the fortune — that breaks the shared-daily guarantee (every user would see a different cookie). They're fine for purely cosmetic, per-user touches (crumb particle jitter) but never for the fortune/metric/advice selection.
+- Do **not** use `Math.random()` or unseeded `Date.now()` for the fortune — that breaks the shared-daily guarantee (every user would see a different cookie). They're fine for purely cosmetic touches, never for the fortune/metric/advice selection.
 - `Date.parse('YYYY-MM-DD')` parses as **UTC midnight** — both `EPOCH` and `dateStr` go through the same `Date.parse`, so the subtraction is timezone-consistent; don't mix a `Date.parse('YYYY-MM-DD')` with a local-constructed `Date`.
-- GA4 / analytics: don't key any analytics dimension off a raw timezone-naive timestamp expecting it to equal `dailyNumber` — log `dailyNumber` explicitly as an event param so daily cohorts are clean (this echoes the GA4 timezone lessons elsewhere in the project).
+- **The banks are append-only.** `pickIndex` is positional: appending is safe, but reordering or removing an entry changes everyone's past and future fortunes. `src/lib/fortunes.test.ts` locks known-date indices to catch this.
 
 ---
 
 ## 10. Tech architecture
 
-No API route. No LLM. No new runtime deps beyond what the repo has (`next`, `react`, `tailwindcss` v4, `lucide-react`). Fully static / client-rendered.
+Vite + React + TypeScript, Tailwind CSS and `lucide-react`. No API, no LLM. Fully static and client-rendered, deployed to GitHub Pages.
 
-**File map (match the experiment convention exactly):**
+**File map:**
 
 ```
-src/app/experiments/founder-fortune-cookie/
-  page.tsx              # Server component: Metadata (title/description/OG/twitter/canonical via Settings.url) + PageProps<'/experiments/founder-fortune-cookie'>; renders <FortuneCookieContent />
-  content.tsx           # 'use client'. State machine (locked/cracking/revealed), date→fortune logic, crack animation, share, countdown, footer CTA. Banks can live here or in fortunes.ts.
-  fortunes.ts           # (optional) FORTUNES / METRICS / ADVICE arrays + hashString/dailyNumber/pickIndex helpers (copy primitives from games/ramen/engine.ts).
-  opengraph-image.tsx   # Bespoke brutalist OG card (next/og), reuse OG_SIZE/OG_CONTENT_TYPE from @/lib/og-image. Static (no per-day image needed for v1).
+src/lib/fortunes.ts                 # Engine (hashString, dailyNumber, pickIndex, nextStreak, fortuneForDate) + the three banks
+src/lib/fortunes.test.ts            # Vitest: determinism, channel independence, epoch/rare rule, known-date lock, streaks
+src/components/fortune-cookie.tsx   # State machine, crack animation, fortune slip, share, countdown, footer CTA
+src/App.tsx                         # Page shell and footer
+src/analytics.ts                    # Umami loader and the three fixed events
+scripts/capture-og.ts               # Recreates public/og-image.png
 ```
 
-**Countdown to next fortune:** `setInterval` (1s) computing ms until next local midnight: `const next = new Date(); next.setHours(24,0,0,0); const ms = next.getTime() - Date.now();` → format `HH:MM:SS`. Clear interval on unmount. At rollover, recompute `dailyNumber` and reset to `locked`.
+**Countdown to next fortune:** `setInterval` (1s) computing ms until next local midnight: `const next = new Date(); next.setHours(24,0,0,0); const ms = next.getTime() - Date.now();` → format `HH:MM:SS`. Cleared on unmount. At rollover, re-resolve today's fortune and reset to `locked`.
 
-**localStorage keys:** `ffc:lastOpenedNumber` (the `dailyNumber` last cracked) for the already-opened short-circuit; `ffc:streak` + `ffc:streakDate` for v1.1 streak. Guard all `localStorage` access behind a `typeof window !== 'undefined'` / `useEffect` check (SSR-safe).
-
-**Registration steps (do all three):**
-
-1. `src/app/experiments/experiments.ts` — add `{ title: 'Founder Fortune Cookie — Your Daily Startup Horoscope', slug: 'founder-fortune-cookie', screenshot: undefined, lastModified: '<ship date>' }` (the array auto-flows into `src/app/sitemap.ts`, so the sitemap needs no edit).
-2. `src/app/llms.txt/route.ts` — add a `'founder-fortune-cookie'` entry to the `experimentDescriptions` map (one or two sentences; "a daily, shared, deterministic startup fortune — same one for everyone, crack the cookie, no LLM").
-3. Verify locally: `npm run test:types`, `npm run dev`, hit `/experiments/founder-fortune-cookie`, `/experiments/founder-fortune-cookie/opengraph-image`, and confirm the slug appears in `/llms.txt` and `/sitemap.xml`.
+**localStorage keys:** `ffc:lastOpenedNumber` (the `dailyNumber` last cracked) for the already-opened short-circuit; `ffc:streak` + `ffc:streakDate` for the streak. Every access is wrapped in try/catch.
 
 ---
 
 ## 11. Shareability & distribution
 
-**The screenshot is the unit of virality** (same as Post or No). The revealed card must be funny and legible on its own, with "FOUNDER FORTUNE COOKIE" + "Fortune #N" visible so viewers know the source.
+**The screenshot is the unit of virality.** The revealed card must be funny and legible on its own, with "FOUNDER FORTUNE COOKIE" + "#N" visible so viewers know the source.
 
-**OG card (`opengraph-image.tsx`):** bespoke brutalist, matching the page family — INK canvas, big lime "FOUNDER FORTUNE COOKIE" headline, a rotated `PAPER` fortune-slip block with a teaser line (generic, e.g. "TODAY'S FORTUNE IS WAITING. CRACK IT.") and a hot-amber hard shadow, like the rotated "POST IT." block in the Post or No OG. v1: **static** (one evergreen card) — a per-day dynamic OG is possible later but unnecessary and complicates caching.
+**OG image:** a static `public/og-image.png` (1200×630), a screenshot of the revealed card for a fixed date, recreated with `bun run capture:og`. One evergreen image; a per-day dynamic OG is unnecessary.
 
-**Share buttons:** X (`https://x.com/intent/post?text=...`) and Threads (`https://www.threads.net/intent/post?text=...`), opening in a new tab (`target="_blank" rel="noopener noreferrer"`). Pre-fill with a teaser + the app URL, e.g. `Today's founder fortune: "<fortune>" 🥠 What did yours say? 👉 <url>`. Including the fortune text is fine here (unlike Post or No, where the user's draft was private) — sharing the fortune _is_ the point, and since everyone got the same one it reinforces the shared-daily joke. Use the native share sheet on mobile (`navigator.share`) with the X-intent fallback on desktop, exactly as Post or No does.
+**Share text:** `Today's founder fortune: "<fortune>" 🥠 What did yours say? 👉 <url>`, prefixed with `Day N 🔥 — ` when the streak is 2 or more. Including the fortune text is the point: everyone got the same one, so it reinforces the shared-daily joke.
+
+**Share buttons:**
+
+- **Share on X** (`https://x.com/intent/post?text=...`) and **Share on Threads** (`https://www.threads.net/intent/post?text=...`), opening in a new tab (`target="_blank" rel="noopener noreferrer"`). Nothing is posted for the user.
+- **Share this** uses the native share sheet (`navigator.share`) where available and falls back to the X intent.
+- **Copy fortune** copies the share text + app URL to the clipboard.
 
 **Launch & habit:**
 
 - Seed posts on launch day: "I built a startup fortune cookie. One fortune a day, same one for everyone. Today's: '<fortune>'. 🥠" + screenshot.
-- Cross-link from Post or No (and vice versa) — these reinforce the tiny-tools brand.
 - The daily mechanic _is_ the distribution engine: a fresh shared fortune each morning gives the community a recurring reason to screenshot and reply. Consider (later) a low-effort daily auto-post of the day's fortune from the brand account to anchor the ritual.
 
 ---
 
 ## 12. Business tie-in / soft CTA
 
-Footer line on the revealed card, lime link, opens in a new tab — same treatment as the internal-tools CTA on Post or No.
+Footer line below the countdown, lime link, opens in a new tab.
 
-- **Best fit: `/services/founder-consultation`.** The app's whole vibe is "a founder reading meaning into signals" — the consultation service ("bring a dev quote, a plan to pressure-test, or an idea about to be built") is the natural, non-cringe upsell.
-- **CTA copy:** "The cookie deals in vibes. For an actual second opinion on your build, that's me →" linking to `/services/founder-consultation`.
-- **Alternative** if you'd rather lean ongoing-relationship: `/services/fractional-cto` with "Want a technical co-pilot who isn't a cookie? →". Pick one; founder-consultation is the recommendation.
+- **Target: `https://alexkadyrov.com/services/founder-consultation`.** The app's whole vibe is "a founder reading meaning into signals" — a founder consultation is the natural, non-cringe upsell.
+- **Copy:** "This is for fun, not actual advice. The cookie deals in vibes. For an actual second opinion on your build, that's me".
 
 ---
 
 ## 13. Success metrics
 
-GA4 events (log `dailyNumber` as a param on each so daily cohorts are clean):
+Umami, production only (on `gruz0.github.io`), cookie-free. Page visits come from Umami's own pageview tracking. Three fixed events, with **no properties** — the fortune, streak and date never leave the browser:
 
-- `cookie_view` (page load) — with `daily_number`.
-- `cookie_cracked` — the core engagement event; `cracked / viewed` is the activation rate.
-- `cookie_shared` — `{ channel: 'x' | 'threads' | 'native' | 'copy' }`.
-- `cta_clicked` — the services link.
-- `streak_day` (v1.1) — `{ streak_length }`.
+- `cookie_cracked` — the core engagement event; `cracked / visits` is the activation rate.
+- `cookie_shared` — any of Share on X, Share on Threads, Share this (after the native sheet succeeds) or Copy fortune.
+- `cta_clicked` — the consultation link.
 
-North-star: **returning visitors / 7-day return rate** (the whole point of "daily"). Track day-N retention and the share rate (`cookie_shared / cookie_cracked`). Watch crack-rate as the funnel's first gate.
+North-star: **returning visitors** (the whole point of "daily"). Also watch the share rate (`cookie_shared / cookie_cracked`) and crack rate as the funnel's first gate.
 
 ---
 
 ## 14. Risks, edge cases, safety/moderation, legal
 
-- **Timezone confusion (main edge case):** with local-date rollover, two users can briefly disagree on "today's" fortune. Documented and acceptable (Wordle behaves the same). If a perfectly synchronized global fortune is ever required, switch `dateStr` to UTC (§9) — one-line change, but it flips the fortune at a non-midnight local hour for most users.
-- **Clock-skew / device clock wrong:** the fortune is whatever the device's clock says. Acceptable for a toy; do not attempt server time for v1 (would require an API and break the static model).
-- **localStorage disabled / private mode:** the already-opened short-circuit and streak silently no-op (user can re-crack; streak shows 1). Guard all access; never throw.
-- **Hydration mismatch:** never compute the date during SSR render; resolve it in a client effect (§6).
-- **Content safety:** all copy is static and pre-reviewed — no user input, no UGC, no moderation queue, no injection surface. Keep fortunes PG-13, never targeting protected classes, never doom/self-harm adjacent. This is the safest possible content model.
-- **Legal:** review against the project's `Documentation/Apps/LEGAL.md`. This app collects no personal data (localStorage is device-local, non-PII), shows no government branding, makes no financial/advice claims of consequence (the "advice" is obviously comedic) — but add the standard "for fun, not actual advice" disclaimer line in the footer to match the house tone (cf. Post or No's "This is for fun…"). No promotions/giveaways, so no DET permit concerns.
+- **Timezone confusion (main edge case):** with local-date rollover, two users can briefly disagree on "today's" fortune. Documented and acceptable (Wordle behaves the same). If a perfectly synchronized global fortune is ever required, switch `dateStr` to UTC (`new Date().toISOString().slice(0, 10)`) — a one-line change, but it flips the fortune at a non-midnight local hour for most users.
+- **Clock-skew / device clock wrong:** the fortune is whatever the device's clock says. Acceptable for a toy; server time would require an API and break the static model.
+- **localStorage disabled / private mode:** the already-opened short-circuit and streak silently no-op (the user can re-crack; no streak shows). Never throw.
+- **Content safety:** all copy is static and pre-reviewed — no user input, no UGC, no moderation queue, no injection surface. Keep fortunes PG-13, never targeting protected classes, never doom/self-harm adjacent.
+- **Legal:** the app collects no personal data (localStorage is device-local, non-PII) and makes no financial/advice claims of consequence (the "advice" is obviously comedic). The footer carries the "This is for fun, not actual advice" disclaimer — keep it.
 
 ---
 
-## 15. Build checklist (ordered)
+## 15. Future / v2 ideas
 
-1. Scaffold `src/app/experiments/founder-fortune-cookie/{page.tsx,content.tsx,opengraph-image.tsx}` mirroring an existing experiment (e.g. `post-or-no`) for metadata + conventions.
-2. Copy `hashString` (FNV-1a) and `dailyNumber` from `src/app/games/ramen/engine.ts` into `fortunes.ts`; set `EPOCH` to the real ship date; add `localDateStr` and `pickIndex`.
-3. Paste the three banks (`FORTUNES`, `METRICS`, `ADVICE`) from §8; expand `FORTUNES` toward 80–100 over time.
-4. Build the state machine (`locked → cracking → revealed`) and the CSS crack animation (§7); honor `prefers-reduced-motion`.
-5. Wire the deterministic pick (§9) and the "FORTUNE #N · date" stamp.
-6. Add share (native + X/Threads intents) and Copy; footer countdown + soft-CTA (§12).
-7. Add the localStorage "already opened today" short-circuit.
-8. Build the bespoke OG card (§11) reusing `OG_SIZE`/`OG_CONTENT_TYPE`.
-9. Register in `experiments.ts` and add the `llms.txt` description (§10). Sitemap auto-updates.
-10. **Determinism test:** add `scripts/fortune-cookie-determinism.mjs` (mirror `scripts/ramen-daily-determinism.mjs`) asserting that `pickIndex` is stable for a fixed date and that a known date maps to a known fortune index; wire an `npm` script. This protects the shared-daily guarantee against future bank reordering (note: appending to banks is safe; **reordering/removing** changes everyone's past+future fortunes — document that the banks are append-only once live).
-11. `npm run test:types` + `eslint` clean; verify on mobile (390px) and desktop; check `/llms.txt` and `/sitemap.xml` include the slug.
-12. v1.1: streak counter + rare gold cookie.
-
----
-
-## 16. Future / v2 ideas
-
-- **Fortune archive:** "/founder-fortune-cookie/archive" listing past days' fortunes (deterministic, so the archive is free to compute) — great for SEO long-tail and for people who missed a day.
-- **"Fortune of the year":** an end-of-year recap card of the most-shared fortunes.
-- **Personalized paid variant:** a one-off "fortune reading for your startup" that _does_ use the LLM (paid, off the free shared path) — ties to `founder-consultation`. Keep it strictly separate from the free daily so the shared guarantee is never compromised.
+- **Fortune archive:** a page listing past days' fortunes (deterministic, so the archive is free to compute) — great for SEO long-tail and for people who missed a day.
+- **"Fortune of the year":** an end-of-year recap card of the year's fortunes.
+- **Personalized paid variant:** a one-off "fortune reading for your startup" that _does_ use an LLM (paid, off the free shared path) — ties to the founder consultation. Keep it strictly separate from the free daily so the shared guarantee is never compromised.
 - **Email/Push subscription:** "get the daily fortune in your inbox at 9am" — the highest-intent daily-habit channel; needs a backend, so post-validation only.
 - **Rare-cookie collection:** track which rare (gold) cookies a user has opened (localStorage) — a tiny collectathon to deepen the daily habit.
 - **Themed weeks:** deterministic "fundraising week" / "burnout week" fortune sets keyed off `dailyNumber` ranges (same rule for everyone).
+- **Bigger banks:** grow `FORTUNES` toward 80–100 over time, appending only.
