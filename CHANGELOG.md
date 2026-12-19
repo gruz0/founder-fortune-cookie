@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/gruz0/founder-fortune-cookie/compare/v1.2.0...v1.2.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* add the Google Search Console verification file ([#7](https://github.com/gruz0/founder-fortune-cookie/issues/7)) ([cacc6f5](https://github.com/gruz0/founder-fortune-cookie/commit/cacc6f5649ae46e018cf9073cd65fca0e6e3eaa8))
+
 ## [1.2.0](https://github.com/gruz0/founder-fortune-cookie/compare/v1.1.0...v1.2.0) (2026-12-15)
 
 
